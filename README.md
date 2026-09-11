@@ -2,15 +2,23 @@
 
 ### Institutional Trade Reconciliation & Exception Management Engine
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-trade--ops--reconciler.streamlit.app-FF4B4B?style=flat&logo=streamlit&logoColor=white)](https://trade-ops-reconciler-app.streamlit.app/)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=flat&logo=python&logoColor=white)](https://python.org)
 [![SQLite](https://img.shields.io/badge/SQLite-3.39+-003B57?style=flat&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
 [![Excel](https://img.shields.io/badge/Excel-openpyxl-217346?style=flat&logo=microsoftexcel&logoColor=white)](https://openpyxl.readthedocs.io/)
+[![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)](.github/workflows/daily_recon.yml)
 [![Unit Tests](https://img.shields.io/badge/Tests-7%20Passed-brightgreen?style=flat)](tests/test_recon.py)
 [![Domain](https://img.shields.io/badge/Domain-Trade%20Operations%20%7C%20Middle%20Office-1F4E79?style=flat)](#-target-role-alignment-trade-operations-analyst)
 
-An enterprise-grade financial trade operations platform built with **Python**, **SQL**, and **Excel** to automate End-of-Day (EOD) trade matching between internal Order Management Systems (OMS/EMS) and external broker execution reports.
+An enterprise-grade financial trade operations platform built with **Python**, **SQL**, **Excel**, and **Streamlit** to automate End-of-Day (EOD) trade matching between internal Order Management Systems (OMS/EMS) and external broker execution reports.
 
 Designed specifically for **Trade Operations Analysts**, **Middle Office teams**, and **Clearing & Settlement workflows** to mitigate operational risk, eliminate unbooked trade exposures, and enforce institutional Standard Operating Procedures (SOP).
+
+---
+
+> 🚀 **Live Interactive Web Application**: **[https://trade-ops-reconciler-app.streamlit.app/](https://trade-ops-reconciler-app.streamlit.app/)**
+>
+> Try the live dashboard directly in your browser: upload custom trade execution CSVs or use sample data, adjust price variance tolerances interactively, inspect the SOP checklist, and download the multi-tab formatted Excel report.
 
 ---
 
@@ -57,11 +65,14 @@ This project is tailored directly to the core competencies expected of a **Trade
                         • Indexes Tables on TradeID (idx_internal_tradeid)
                         • Compiles SQL Views (scripts/reconcile_trades.sql)
                                           │
-                                          ▼
-                             [trade-recon-tool.py]
-                        • Dual-Feed Outer Join & Tolerance Matching
-                        • Financial Exposure & Variance Computation
-                        • Dual Structured Audit Logging (logs/recon_audit.log)
+                  ┌───────────────────────┴───────────────────────┐
+                  ▼                                               ▼
+     [trade-recon-tool.py (CLI)]                         [app.py (Web App)]
+     • Dual-Feed Outer Join & Tolerance                  • Interactive Streamlit Dashboard
+     • Exposure & Variance Computation                   • Custom CSV Upload & Broker Filter
+     • Audit Logging (logs/recon_audit.log)              • Live Cloud Deploy on Streamlit
+                  │                                               │
+                  └───────────────────────┬───────────────────────┘
                                           │
                   ┌───────────────────────┴───────────────────────┐
                   ▼                                               ▼
@@ -77,10 +88,12 @@ This project is tailored directly to the core competencies expected of a **Trade
 
 | Layer | Technologies Used | Description |
 | :--- | :--- | :--- |
+| **Web Dashboard** | Streamlit | Cloud-hosted interactive dashboard with live filtering, charts, and Excel download |
 | **Programming Language** | Python 3.10+ | Core ETL, reconciliation rules, variance calculations, and CLI automation |
 | **Libraries** | `pandas`, `openpyxl` | Ingestion, data manipulation, accounting formatting, and workbook generation |
 | **Database & SQL** | SQLite 3.39+ | Dual-table indexed storage, `FULL OUTER JOIN`, and production SQL analytical views |
 | **Logging & Audit** | Python `logging` | Timestamped operational audit trail written to both stdout and persistent log files |
+| **CI/CD & Automation** | GitHub Actions | Scheduled EOD weekday batch runs and automated regression testing |
 | **Quality Assurance** | Python `unittest` | 7 unit tests verifying edge cases, tolerances, and database integrity |
 
 ---
@@ -88,7 +101,10 @@ This project is tailored directly to the core competencies expected of a **Trade
 ## 📂 Project Structure
 
 ```text
-trade-recon-tool/
+Trade-Ops-Reconciler/
+├── .github/
+│   └── workflows/
+│       └── daily_recon.yml          # GitHub Actions scheduled EOD CI/CD pipeline
 ├── data/
 │   ├── internal_trades.csv          # Internal OMS/EMS trade execution blotter
 │   └── broker_trades.csv            # Counterparty broker trade execution report
@@ -99,8 +115,10 @@ trade-recon-tool/
 │   └── recon_audit.log              # Operational audit log with timestamps and run metrics
 ├── tests/
 │   └── test_recon.py                # Automated unit test suite (7 tests)
+├── app.py                           # Streamlit web dashboard application
 ├── trade-recon-tool.py              # Core reconciliation CLI engine and multi-tab Excel builder
 ├── reconciliation_report.xlsx       # Output: 3-tab institutional Excel report
+├── requirements.txt                 # Dependencies for local setup & cloud deployment
 ├── README.md                        # Documentation, SOP matrix, and analyst SQL cheat sheet
 └── img.png                          # Dashboard preview graphic
 ```
@@ -113,44 +131,29 @@ trade-recon-tool/
 Clone the repository and install dependencies:
 ```powershell
 # Windows (PowerShell)
-pip install pandas openpyxl
+pip install -r requirements.txt
 
 # Linux / macOS
-pip3 install pandas openpyxl
+pip3 install -r requirements.txt
 ```
 
-### 2. Ingest Data & Initialize SQL Views
+### 2. Launch the Interactive Web Dashboard
+Run the web application locally:
+```powershell
+streamlit run app.py
+```
+*(Or open the hosted live demo at [trade-ops-reconciler-app.streamlit.app](https://trade-ops-reconciler-app.streamlit.app/))*
+
+### 3. Ingest Data & Initialize SQL Views
 Validates CSV records, loads data into indexed SQLite tables, and compiles SQL views:
 ```powershell
 python scripts/load_to_db.py
 ```
-*Expected Output:*
-```text
-[INFO] Ingesting raw trade execution feeds...
-[INFO] Verified schema for Internal Trades: 6 records valid.
-[INFO] Verified schema for Broker Trades: 6 records valid.
-[INFO] Loaded 6 internal trades and 6 broker trades into SQLite.
-[INFO] Created database indexes on TradeID.
-[INFO] Initialized SQL reconciliation views (v_trade_reconciliation, v_recon_summary).
-[INFO] Database ingestion & view compilation completed successfully.
-```
 
-### 3. Run EOD Trade Reconciliation Engine
+### 4. Run EOD Trade Reconciliation Engine (CLI)
 Executes trade matching, logs operational metrics, and generates [`reconciliation_report.xlsx`](reconciliation_report.xlsx):
 ```powershell
 python trade-recon-tool.py
-```
-*Expected Output:*
-```text
-[INFO] STARTING END-OF-DAY (EOD) TRADE RECONCILIATION RUN
-[INFO] Database: trades.db | Tolerance: $0.0000
-[INFO] RUN METRICS: Total=7 | Matched=3 (42.9%) | Breaks=4 | Exposure=$235,425.00
-[WARNING]   [BREAK] TradeID=1003 (MSFT) | Price Mismatch | Broker=Goldman Sachs | Notional=$375.00
-[WARNING]   [BREAK] TradeID=1005 (AMZN) | Missing at Broker | Broker=HSBC | Notional=$200,700.00
-[WARNING]   [BREAK] TradeID=1006 (NVDA) | Quantity Mismatch | Broker=Morgan Stanley | Notional=$4,750.00
-[WARNING]   [BREAK] TradeID=1007 (META) | Missing Internally | Broker=Barclays | Notional=$29,600.00
-[INFO] Multi-tab Excel reconciliation report saved to: reconciliation_report.xlsx
-[INFO] TRADE RECONCILIATION RUN FINISHED SUCCESSFULLY
 ```
 
 #### Advanced CLI Flags:
@@ -165,14 +168,9 @@ python trade-recon-tool.py --summary-only
 python trade-recon-tool.py --db path/to/trades.db --output path/to/report.xlsx
 ```
 
-### 4. Run Automated Test Suite
+### 5. Run Automated Test Suite
 ```powershell
 python -m unittest discover tests
-```
-*Expected Output:*
-```text
-Ran 7 tests in 0.047s
-OK
 ```
 
 ---
