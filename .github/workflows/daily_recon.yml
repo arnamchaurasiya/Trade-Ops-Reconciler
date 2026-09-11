@@ -1,0 +1,55 @@
+name: EOD Trade Reconciliation Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Runs Monday through Friday at 22:00 UTC (EOD Market Close)
+    - cron: '0 22 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  reconciliation:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.10
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+
+    - name: Install Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Execute Automated Unit Tests
+      run: |
+        python -m unittest discover tests
+
+    - name: Ingest Feeds into Database & Compile SQL Views
+      run: |
+        python scripts/load_to_db.py
+
+    - name: Run EOD Reconciliation Engine
+      run: |
+        python trade-recon-tool.py
+
+    - name: Upload Reconciliation Excel Report
+      uses: actions/upload-artifact@v4
+      with:
+        name: reconciliation-report
+        path: reconciliation_report.xlsx
+        if-no-files-found: error
+
+    - name: Upload Audit Execution Logs
+      uses: actions/upload-artifact@v4
+      with:
+        name: recon-audit-log
+        path: logs/recon_audit.log
+        if-no-files-found: warn
