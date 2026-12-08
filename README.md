@@ -33,9 +33,8 @@ The tool generates a production 3-tab workbook ([`reconciliation_report.xlsx`](r
 
 ---
 
-## 🎯 Target Role Alignment (Trade Operations Analyst)
+## 🎯 Target Role Alignment 
 
-This project is tailored directly to the core competencies expected of a **Trade Operations Analyst** (e.g. at quantitative trading firms like Zanskar):
 
 | JD Requirement / Responsibility | How This Tool Demonstrates It | Core File Reference |
 | :--- | :--- | :--- |
